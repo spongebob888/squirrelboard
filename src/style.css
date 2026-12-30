@@ -2030,7 +2030,11 @@ select {
 }
 
 .quality-heading {
-  padding: 16px 23px 0;
+  padding: 18px 23px 0;
+}
+
+.quality-heading + .detail-list {
+  padding-top: 4px;
 }
 
 .spin {

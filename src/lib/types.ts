@@ -12,10 +12,25 @@ export interface DirectionQuality {
   rtt: number
   current_mtu: number
 }
+export interface FecStats {
+  rx_source_symbols: number
+  rx_recovered_symbols: number
+  rx_repair_symbols: number
+  tx_source_symbols: number
+  tx_repair_symbols: number
+}
+export interface SqConnStats {
+  uplink: DirectionQuality
+  downlink: DirectionQuality
+  fec_local?: FecStats | null
+  fec_remote?: FecStats | null
+  sample_age_ms: number
+  duration_ms?: number
+}
 export interface Outbound {
   tag: string
   quality: {
-    sq_conn_stats: { uplink: DirectionQuality; downlink: DirectionQuality; sample_age_ms: number; duration_ms?: number } | null
+    sq_conn_stats: SqConnStats | null
     probe: Probe | null
   }
   selector?: { selected: string; outbounds: string[] }

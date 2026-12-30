@@ -69,6 +69,14 @@ test('outbound quality separates SQ connection duration from sample age, includi
   const connectionDuration = dialog.locator('dt').filter({ hasText: /^Duration$/ }).locator('+ dd')
   await expect(connectionDuration).toHaveText('1h 1m')
   await expect(dialog.locator('dt').filter({ hasText: /^Sample age$/ }).locator('+ dd')).toHaveText('2s')
+  await expect(dialog.locator('dt').filter({ hasText: /^Uplink redundancy$/ }).locator('+ dd')).toContainText('10.00%')
+  await expect(dialog.locator('dt').filter({ hasText: /^Uplink redundancy$/ }).locator('+ dd')).toContainText('100 repair · 900 source')
+  await expect(dialog.locator('dt').filter({ hasText: /^Uplink recovery$/ }).locator('+ dd')).toContainText('1.00%')
+  await expect(dialog.locator('dt').filter({ hasText: /^Uplink recovery$/ }).locator('+ dd')).toContainText('9 recovered · 891 source · 98 repair')
+  await expect(dialog.locator('dt').filter({ hasText: /^Downlink redundancy$/ }).locator('+ dd')).toContainText('20.00%')
+  await expect(dialog.locator('dt').filter({ hasText: /^Downlink redundancy$/ }).locator('+ dd')).toContainText('400 repair · 1,600 source')
+  await expect(dialog.locator('dt').filter({ hasText: /^Downlink recovery$/ }).locator('+ dd')).toContainText('1.00%')
+  await expect(dialog.locator('dt').filter({ hasText: /^Downlink recovery$/ }).locator('+ dd')).toContainText('20 recovered · 1,980 source · 400 repair')
   await page.getByRole('button', { name: 'Close details' }).click()
 
   await page.route('**/api/v1/outbounds', async route => {
@@ -82,12 +90,59 @@ test('outbound quality separates SQ connection duration from sample age, includi
   await expect(connectionDuration).toHaveText('0s')
 })
 
-test('details remain usable when older backends omit duration and sniffer fields', async ({ page }) => {
+test('outbound FEC stats handle partial peer counters, all-zero counters, and unavailable backends', async ({ page }) => {
+  let mode: 'local-only' | 'zero' | 'missing' = 'local-only'
+  await page.route('**/api/v1/outbounds', async route => {
+    const response = await route.fetch()
+    const body = await response.json()
+    const sq = body.outbounds.find((o: any) => o.quality.sq_conn_stats).quality.sq_conn_stats
+    if (mode === 'local-only') {
+      sq.fec_remote = null
+    } else if (mode === 'zero') {
+      const zero = { rx_source_symbols: 0, rx_recovered_symbols: 0, rx_repair_symbols: 0, tx_source_symbols: 0, tx_repair_symbols: 0 }
+      sq.fec_local = zero
+      sq.fec_remote = zero
+    } else {
+      delete sq.fec_local
+      delete sq.fec_remote
+    }
+    await route.fulfill({ response, json: body })
+  })
+  await page.goto('/#outbounds')
+  const card = page.locator('.all-outbounds .outbound-card').filter({ hasText: 'Tokyo / 東京' })
+  await card.getByRole('button', { name: 'Tokyo / 東京 QUIC transport' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.locator('dt').filter({ hasText: /^Uplink redundancy$/ }).locator('+ dd')).toContainText('10.00%')
+  await expect(dialog.locator('dt').filter({ hasText: /^Uplink recovery$/ })).toHaveCount(0)
+  await expect(dialog.locator('dt').filter({ hasText: /^Downlink redundancy$/ })).toHaveCount(0)
+  await expect(dialog.locator('dt').filter({ hasText: /^Downlink recovery$/ }).locator('+ dd')).toContainText('1.00%')
+
+  mode = 'zero'
+  await page.getByRole('button', { name: 'Close details' }).click()
+  await page.reload()
+  await card.getByRole('button', { name: 'Tokyo / 東京 QUIC transport' }).click()
+  await expect(dialog.locator('dt').filter({ hasText: /^Uplink redundancy$/ }).locator('+ dd')).toContainText('—')
+  await expect(dialog.locator('dt').filter({ hasText: /^Uplink redundancy$/ }).locator('+ dd')).toContainText('0 repair · 0 source')
+  await expect(dialog).toContainText('All FEC counters are zero when FEC is disabled or idle.')
+
+  mode = 'missing'
+  await page.getByRole('button', { name: 'Close details' }).click()
+  await page.reload()
+  await card.getByRole('button', { name: 'Tokyo / 東京 QUIC transport' }).click()
+  await expect(dialog.getByRole('heading', { name: 'FEC', exact: true })).toHaveCount(0)
+  await expect(dialog.locator('.fec-list')).toHaveCount(0)
+})
+
+test('details remain usable when older backends omit duration, FEC, and sniffer fields', async ({ page }) => {
   await page.route(/\/api\/v1\/(outbounds|connections)$/, async route => {
     const response = await route.fetch()
     const body = await response.json()
     for (const outbound of body.outbounds ?? []) {
-      if (outbound.quality.sq_conn_stats) delete outbound.quality.sq_conn_stats.duration_ms
+      if (outbound.quality.sq_conn_stats) {
+        delete outbound.quality.sq_conn_stats.duration_ms
+        delete outbound.quality.sq_conn_stats.fec_local
+        delete outbound.quality.sq_conn_stats.fec_remote
+      }
     }
     for (const connection of body.connections ?? []) delete connection.sniffer
     await route.fulfill({ response, json: body })
@@ -96,6 +151,7 @@ test('details remain usable when older backends omit duration and sniffer fields
   await page.locator('.all-outbounds .outbound-card').filter({ hasText: 'Tokyo / 東京' }).getByRole('button', { name: 'Tokyo / 東京 QUIC transport' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.locator('dt').filter({ hasText: /^Duration$/ }).locator('+ dd')).toHaveText('—')
+  await expect(dialog.getByRole('heading', { name: 'FEC', exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: 'Close details' }).click()
   await page.getByRole('navigation').getByRole('button', { name: 'Connections' }).click()
   await page.getByRole('button', { name: 'Inspect connection to github.com', exact: true }).click()

@@ -18,6 +18,24 @@ export function demoSnapshot(): Snapshot {
       sq_conn_stats: i < 4 ? {
         uplink: { rtt: latencies[i]!, current_mtu: 1400, sent_packets: 32481, lost_packets: 16 },
         downlink: { rtt: latencies[i]! + 2, current_mtu: 1400, sent_packets: 186320, lost_packets: 92 },
+        fec_local: i === 2
+          ? { rx_source_symbols: 0, rx_recovered_symbols: 0, rx_repair_symbols: 0, tx_source_symbols: 0, tx_repair_symbols: 0 }
+          : {
+            rx_source_symbols: 177960 + i * 4180,
+            rx_recovered_symbols: 312 + i * 42,
+            rx_repair_symbols: 35510 + i * 1080,
+            tx_source_symbols: 31200 + i * 1200,
+            tx_repair_symbols: 3120 + i * 160,
+          },
+        fec_remote: i === 2
+          ? { rx_source_symbols: 0, rx_recovered_symbols: 0, rx_repair_symbols: 0, tx_source_symbols: 0, tx_repair_symbols: 0 }
+          : {
+            rx_source_symbols: 31140 + i * 1190,
+            rx_recovered_symbols: 48 + i * 9,
+            rx_repair_symbols: 3102 + i * 155,
+            tx_source_symbols: 178400 + i * 4200,
+            tx_repair_symbols: 35680 + i * 1100,
+          },
         sample_age_ms: 800,
         duration_ms: 3600000 + i * 120000 + elapsed * 1000,
       } : null,

@@ -1,4 +1,4 @@
-import type { InboundTraffic } from './types.ts'
+import type { FecStats, InboundTraffic } from './types.ts'
 
 export function bytes(value: number | null | undefined, precision = 1): string {
   if (value == null || !Number.isFinite(value)) return '—'
@@ -18,6 +18,38 @@ export function duration(ms: number | null): string {
 
 export function packetLossRate(lost: number, sent: number): string {
   return sent > 0 ? `${(lost / sent * 100).toFixed(2)}%` : '—'
+}
+
+export function hasFecStats(stats: FecStats | null | undefined): stats is FecStats {
+  if (!stats) return false
+  return [
+    stats.rx_source_symbols,
+    stats.rx_recovered_symbols,
+    stats.rx_repair_symbols,
+    stats.tx_source_symbols,
+    stats.tx_repair_symbols,
+  ].every(value => typeof value === 'number' && Number.isFinite(value) && value >= 0)
+}
+
+export function hasFecActivity(stats: FecStats | null | undefined): boolean {
+  if (!hasFecStats(stats)) return false
+  return stats.rx_source_symbols > 0
+    || stats.rx_recovered_symbols > 0
+    || stats.rx_repair_symbols > 0
+    || stats.tx_source_symbols > 0
+    || stats.tx_repair_symbols > 0
+}
+
+export function fecRedundancyRate(stats: FecStats | null | undefined): string {
+  if (!hasFecStats(stats)) return '—'
+  const total = stats.tx_source_symbols + stats.tx_repair_symbols
+  return total > 0 ? `${(stats.tx_repair_symbols / total * 100).toFixed(2)}%` : '—'
+}
+
+export function fecRecoveryRate(stats: FecStats | null | undefined): string {
+  if (!hasFecStats(stats)) return '—'
+  const total = stats.rx_source_symbols + stats.rx_recovered_symbols
+  return total > 0 ? `${(stats.rx_recovered_symbols / total * 100).toFixed(2)}%` : '—'
 }
 
 export function totals(inbounds: InboundTraffic[]) {

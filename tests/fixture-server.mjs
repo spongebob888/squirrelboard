@@ -29,6 +29,8 @@ const server = http.createServer(async (req, res) => {
     { tag: member, quality: { sq_conn_stats: {
       uplink: { rtt: 42, current_mtu: 1400, sent_packets: 1000, lost_packets: 2 },
       downlink: { rtt: 44, current_mtu: 1400, sent_packets: 2000, lost_packets: 3 },
+      fec_local: { rx_source_symbols: 1980, rx_recovered_symbols: 20, rx_repair_symbols: 400, tx_source_symbols: 900, tx_repair_symbols: 100 },
+      fec_remote: { rx_source_symbols: 891, rx_recovered_symbols: 9, rx_repair_symbols: 98, tx_source_symbols: 1600, tx_repair_symbols: 400 },
       sample_age_ms: 2000, duration_ms: 3661000,
     }, probe } },
     { tag: 'direct', quality: { sq_conn_stats: null, probe: null } },
