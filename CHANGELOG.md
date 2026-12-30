@@ -3,6 +3,13 @@
 Notable changes are listed by version, newest first. Dates follow the tagged
 commits in the repository.
 
+## [0.1.6] - 2026-12-30
+
+### Added
+
+- Outbound FEC redundancy and recovery statistics (`fec_local` and `fec_remote`)
+  in the outbound quality dialog when available, with live snapshot updates.
+
 ## [0.1.5] - 2026-11-15
 
 ### Changed
@@ -67,6 +74,7 @@ commits in the repository.
   storage.
 - GitHub Pages deployment and automated `dist.zip` releases for version tags.
 
+[0.1.6]: https://github.com/spongebob888/squirrelboard/compare/v0.1.5...v0.1.6
 [0.1.5]: https://github.com/spongebob888/squirrelboard/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/spongebob888/squirrelboard/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/spongebob888/squirrelboard/compare/v0.1.2...v0.1.3
